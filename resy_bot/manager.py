@@ -11,6 +11,7 @@ from resy_bot.models import (
     ReservationRequest,
     TimedReservationRequest,
     ReservationRetriesConfig,
+    VenueSearchRequestBody,
 )
 from resy_bot.model_builders import (
     build_find_request_body,
@@ -47,13 +48,27 @@ class ResyManager:
         self.selector = slot_selector
         self.retry_config = retry_config
 
-    def get_venue_id(self, address: str):
+    def get_venue_id(self, restaurant_name: str, location: str = None) -> str:
         """
-        TODO: get venue id from string address
-            will use geolocator to get lat/long
-        :return:
+        Get venue id from restaurant name by searching Resy
+
+        :param restaurant_name: Name of the restaurant to search for
+        :param location: Optional location to narrow down search
+        :return: Venue ID (resy ID) of the first matching restaurant
+        :raises: ValueError if no venues found
         """
-        pass
+        search_params = VenueSearchRequestBody(query=restaurant_name, location=location)
+        search_results = self.api_access.search_venues(search_params)
+
+        venues = search_results.venues
+
+        if not venues:
+            raise ValueError(f"No venues found for query: {restaurant_name}")
+
+        # Return the first matching venue
+        venue = venues[0]
+
+        return venue.id
 
     def make_reservation(self, reservation_request: ReservationRequest) -> str:
         body = build_find_request_body(reservation_request)

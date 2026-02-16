@@ -15,6 +15,8 @@ from resy_bot.models import (
     DetailsResponseBody,
     BookRequestBody,
     BookResponseBody,
+    VenueSearchRequestBody,
+    VenueSearchResponseBody,
 )
 
 logger = logging.getLogger(__name__)
@@ -47,8 +49,32 @@ class ResyApiAccess:
     def __init__(self, session: Session):
         self.session = session
 
-    def find_venue(self):
-        pass
+    def search_venues(self, params: VenueSearchRequestBody) -> VenueSearchResponseBody:
+        """Search for venues by name"""
+        search_url = RESY_BASE_URL + ResyEndpoints.VENUE_SEARCH.value
+
+        logger.info(
+            f"{datetime.now().isoformat()} Searching for venues with query: {params.query}"
+        )
+
+        # Build query parameters
+        query_params = {"url_slug": params.query}
+
+        # default to NY
+        query_params["location"] = params.location or "new-york-ny"
+
+        resp = self.session.get(search_url, params=query_params)
+
+        if not resp.ok:
+            raise HTTPError(
+                f"Failed to search venues: {resp.status_code}, {resp.text}"
+            )
+
+        logger.info(
+            f"{datetime.now().isoformat()} Received venue search results"
+        )
+
+        return VenueSearchResponseBody(**resp.json())
 
     def auth(self, body: AuthRequestBody) -> AuthResponseBody:
         auth_url = RESY_BASE_URL + ResyEndpoints.PASSWORD_AUTH.value

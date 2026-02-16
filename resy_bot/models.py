@@ -142,3 +142,25 @@ class BookRequestBody(BaseModel):
 
 class BookResponseBody(BaseModel):
     resy_token: str
+
+
+class VenueSearchRequestBody(BaseModel):
+    query: str
+    location: Optional[str] = None
+
+
+class VenueInfo(BaseModel):
+    id: str
+
+
+class VenueSearchResponseBody(BaseModel):
+    id: Dict
+
+    @property
+    def venues(self) -> List[VenueInfo]:
+        """Extract venue information from the search results"""
+        return [
+            VenueInfo(
+                id=str(self.id.get("resy")),
+            )
+        ]
